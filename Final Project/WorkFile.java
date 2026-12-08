@@ -1,3 +1,4 @@
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -6,11 +7,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class WorkFile extends FileManager{
-    private static ArrayList<String> fileData;
+    private ArrayList<String> fileData;
     private final String pathname;
     private String softwareName;
-
-
 
     //probably going to add ui elements to constructor later
     public WorkFile(String pathname, String softwareName) throws IOException{
@@ -20,7 +19,6 @@ public class WorkFile extends FileManager{
         this.softwareName = softwareName;
     }
     
-    //need to add perms validation - core functionality still in testing, but seems to be functional, will add validation post thorough testing
     public String getPathName(){
         return pathname;
     }
@@ -35,6 +33,10 @@ public class WorkFile extends FileManager{
 
     public String getFileName() {
         return Paths.get(pathname).getFileName().toString();
+    }
+
+    public long getLastModified(){
+        return new File(pathname).lastModified();
     }
 
     public String getFileExtension() {

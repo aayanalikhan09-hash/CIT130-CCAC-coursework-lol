@@ -47,16 +47,16 @@ public class Main_Final extends JFrame{
         String[] defaultExtensions = {".kicad_sch, .kicad_pro, .kicad_pcb", ".3mf, .stl", ".txt"};
 
         for (int i = 0; i < 3; i++) {
+            //add pairs of folder labels and file types
             JPanel pairPanel = new JPanel(new BorderLayout(4, 4));
+            //use titledborder to make the ui look nice
             pairPanel.setBorder(new TitledBorder("Group " + (i + 1)));
 
             groupNameFields[i] = new JTextField(defaultGroupNames[i]);
-            groupNameFields[i].setToolTipText("Enter software/category name (e.g., KiCAD)");
 
             fileTypeAreas[i] = new JTextArea(defaultExtensions[i], 3, 18);
             fileTypeAreas[i].setLineWrap(true);
             fileTypeAreas[i].setWrapStyleWord(true);
-            fileTypeAreas[i].setToolTipText("Enter file extensions separated by commas or new lines");
 
             JScrollPane areaScroll = new JScrollPane(fileTypeAreas[i]);
 
@@ -120,14 +120,24 @@ public class Main_Final extends JFrame{
         JButton scanButton = new JButton("Scan Files");
         scanButton.addActionListener(e -> scanForFiles());
 
-        JButton organizeButton = new JButton("Organize Selected");
+        JButton organizeButton = new JButton("Organize and Update Selected");
         organizeButton.addActionListener(e -> organizeSelectedFiles());
+
+        JButton deleteButton = new JButton("Delete Selected");
+        deleteButton.addActionListener(e -> deleteSelected());
+
+        JButton alphabetButton = new JButton("Display by Letter");
+        deleteButton.addActionListener(e -> deleteSelected());
+
+        JButton timeButton = new JButton("Display by Last Modified");
+        deleteButton.addActionListener(e -> deleteSelected());
 
         JButton exit = new JButton("Exit");
         exit.addActionListener(e -> System.exit(0));
 
         buttonPanel.add(scanButton);
         buttonPanel.add(organizeButton);
+        buttonPanel.add(deleteButton);
         buttonPanel.add(exit);
 
         add(buttonPanel, BorderLayout.SOUTH);
@@ -223,11 +233,57 @@ public class Main_Final extends JFrame{
         }
 
         try {
-            // Change `false` to `true` if you want to copy instead of move
             organizer.organizeWorkFiles(destinationRoot, selectedGroupedFiles);
             JOptionPane.showMessageDialog(this, "Successfully organized " + selectedCount + " file(s) into:\n" + destinationRoot);
         } catch (Exception exception) {
             JOptionPane.showMessageDialog(this, "Error organizing files: " + exception.getMessage());
+        }
+    }
+
+    private void deleteSelected(){
+            ArrayList<JCheckBox> selectedCheckboxes = new ArrayList<>();
+            for (JCheckBox cb : checkboxFileMap.keySet()) {
+                if (cb.isSelected()) {
+                    selectedCheckboxes.add(cb);
+                }
+            }
+        
+
+        if (selectedCheckboxes.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "No files selected to delete.");
+            return;
+        }
+
+        int choice = JOptionPane.showConfirmDialog(
+            this,
+            "Are you sure you want to permanently delete " + selectedCheckboxes.size() + " selected file(s)?\nThis action cannot be undone.",
+            "Confirm Permanent Deletion",
+            JOptionPane.YES_NO_OPTION,
+            JOptionPane.WARNING_MESSAGE);
+
+        if (choice == JOptionPane.YES_OPTION) {
+                int deletedCount = 0;
+                try {
+                    for (JCheckBox cb : selectedCheckboxes) {
+                        WorkFile wf = checkboxFileMap.get(cb);
+                        
+                        // Uses your existing FileManager admin instance (hierarchy = 4 has Delete permission)
+                        admin.deleteFile(wf.getPathName(), true);
+                        
+                        // Remove the deleted file's checkbox from the map and scroll panel
+                        checkboxFileMap.remove(cb);
+                        checkboxListPanel.remove(cb);
+                        deletedCount++;
+                    }
+                
+                    // Refresh the UI list so deleted files disappear from view
+                    checkboxListPanel.revalidate();
+                    checkboxListPanel.repaint();
+                
+                    JOptionPane.showMessageDialog(this, "Successfully deleted " + deletedCount + " file(s).");
+                } catch (IOException ex) {
+                    JOptionPane.showMessageDialog(this, "Error deleting file: " + ex.getMessage());
+                }
         }
     }
 

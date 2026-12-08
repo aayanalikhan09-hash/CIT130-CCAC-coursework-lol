@@ -1,4 +1,3 @@
-
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -8,6 +7,7 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Queue;
 
@@ -15,10 +15,12 @@ import java.util.Queue;
 
 public class Finder extends FileManager{
 
+    public Finder(){
+        super(3);
+    }
+
     // Scans a folder and returns matching WorkFiles grouped by software name
-    public static Map<String, ArrayList<WorkFile>> findAndGroupFiles(
-            String pathname,
-            Map<String, ArrayList<String>> softwareCategories) throws IOException {
+    public static Map<String, ArrayList<WorkFile>> findAndGroupFiles(String pathname,Map<String, ArrayList<String>> softwareCategories) throws IOException {
 
         Map<String, ArrayList<WorkFile>> groupedFiles = new LinkedHashMap<>();
         Queue<File> folders = new ArrayDeque<>();
@@ -150,7 +152,47 @@ public class Finder extends FileManager{
 
             //copy over data and replace any existing files
             Files.copy(source, targetPath, StandardCopyOption.COPY_ATTRIBUTES, StandardCopyOption.REPLACE_EXISTING);
-            System.out.println("Done! hehe");
+            System.out.println("Done!");
+        }
+    }
+
+    @Override 
+    public void moveFile(String pathNameCurrent, String pathNameEnd) throws IOException{
+        //check if object has perms and then moves file to path and also has ability to rename file if wanted
+            if (localPermissions.contains("Move")){
+                System.out.println("Authorization: Successful");
+                Files.move(Paths.get(pathNameCurrent), Paths.get(pathNameEnd));
+            }else{
+                System.out.println("Authorization: Failed - No move permission granted - Finder");
+            }
+    }
+
+    //unused because the file code replaces the files anyways, so it works out, but keeping it just in case future code might be able to utilize it
+    @Override
+    public void deleteFile(String pathName, boolean confirmed) throws IOException{
+        if(localPermissions.contains("Delete")){
+            //double checks for file deletion because deletion is permanent
+            System.out.println("Authorization: Successful");
+            if(confirmed){
+                System.out.println("File Deleted");
+                Files.delete(Paths.get(pathName)); 
+            }else{
+                System.out.println("File not deleted");
+            }
+        }else{
+            System.out.println("Authorization: Failed - No delete permission granted - Finder");
+        }
+    }
+
+    @Override
+    public List<String> readFile(String pathName) throws IOException{
+        if(localPermissions.contains("Read")){
+            System.out.println("Authorization: Successful");
+            return Files.readAllLines(Path.of(pathName));
+        }else{
+            System.out.println("Authorization: Failed - No read permission granted - Finder");
+            List<String> tempList = new ArrayList<>();
+            return tempList;
         }
     }
 }

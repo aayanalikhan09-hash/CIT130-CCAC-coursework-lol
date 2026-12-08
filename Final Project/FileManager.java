@@ -3,10 +3,9 @@ import java.nio.file.*;
 import java.util.ArrayList;
 import java.util.List;
 
-public class FileManager{
+public class FileManager extends Framework{
     private Integer hierarchy = 4;
-    protected static final ArrayList<String> permissions = new ArrayList<>(List.of("Read","Write","Move","Delete"));
-    protected ArrayList<String> localPermissions = new ArrayList<>();
+
 
     public FileManager(){
         updatePerms();
@@ -36,6 +35,7 @@ public class FileManager{
         }
     }
 
+    @Override 
     public void moveFile(String pathNameCurrent, String pathNameEnd) throws IOException{
         //check if object has perms and then moves file to path and also has ability to rename file if wanted
             if (localPermissions.contains("Move")){
@@ -47,6 +47,7 @@ public class FileManager{
     }
 
     //unused because the file code replaces the files anyways, so it works out, but keeping it just in case future code might be able to utilize it
+    @Override
     public void deleteFile(String pathName, boolean confirmed) throws IOException{
         if(localPermissions.contains("Delete")){
             //double checks for file deletion because deletion is permanent
@@ -62,6 +63,7 @@ public class FileManager{
         }
     }
 
+    @Override
     public List<String> readFile(String pathName) throws IOException{
         if(permissions.subList(0, hierarchy).contains("Read")){
             System.out.println("Authorization: Successful");
