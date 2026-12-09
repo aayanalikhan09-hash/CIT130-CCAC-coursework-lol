@@ -6,6 +6,7 @@ import java.util.Map;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.TitledBorder;
+import javax.swing.table.DefaultTableModel;
 
 public class Main_Final extends JFrame{
 
@@ -77,13 +78,22 @@ public class Main_Final extends JFrame{
         JScrollPane checkboxScrollPane = new JScrollPane(checkboxListPanel);
         checkboxScrollPane.getVerticalScrollBar().setUnitIncrement(16);
 
-        JPanel selectControls = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 0));
+        JPanel selectControls = new JPanel(new GridLayout(2, 2, 6, 6));
         JButton selectAllBtn = new JButton("Select All");
         selectAllBtn.addActionListener(e -> setAllCheckboxes(true));
         JButton deselectAllBtn = new JButton("Deselect All");
         deselectAllBtn.addActionListener(e -> setAllCheckboxes(false));
+
+        JButton alphabetButton = new JButton("Display by Letter");
+        alphabetButton.addActionListener(e -> sortDisplayedFiles(true));
+
+        JButton timeButton = new JButton("Display by Last Modified");
+        timeButton.addActionListener(e -> sortDisplayedFiles(false));
+
         selectControls.add(selectAllBtn);
         selectControls.add(deselectAllBtn);
+        selectControls.add(alphabetButton);
+        selectControls.add(timeButton);
 
         filesSection.add(checkboxScrollPane, BorderLayout.CENTER);
         filesSection.add(selectControls, BorderLayout.SOUTH);
@@ -120,29 +130,27 @@ public class Main_Final extends JFrame{
         JButton scanButton = new JButton("Scan Files");
         scanButton.addActionListener(e -> scanForFiles());
 
-        JButton organizeButton = new JButton("Organize and Update Selected");
+        JButton organizeButton = new JButton("Organize and Copy Over Selected");
         organizeButton.addActionListener(e -> organizeSelectedFiles());
 
         JButton deleteButton = new JButton("Delete Selected");
         deleteButton.addActionListener(e -> deleteSelected());
 
-        JButton alphabetButton = new JButton("Display by Letter");
-        deleteButton.addActionListener(e -> deleteSelected());
-
-        JButton timeButton = new JButton("Display by Last Modified");
-        deleteButton.addActionListener(e -> deleteSelected());
-
         JButton exit = new JButton("Exit");
         exit.addActionListener(e -> System.exit(0));
+
+        JButton viewDbButton = new JButton("Advanced Info(Object Database)");      
+        viewDbButton.addActionListener(e -> showDatabaseDialog());
 
         buttonPanel.add(scanButton);
         buttonPanel.add(organizeButton);
         buttonPanel.add(deleteButton);
+        buttonPanel.add(viewDbButton);
         buttonPanel.add(exit);
 
         add(buttonPanel, BorderLayout.SOUTH);
 
-        setSize(950, 560);
+        setSize(1200, 560);
         setLocationRelativeTo(null);
     }
 
@@ -206,6 +214,7 @@ public class Main_Final extends JFrame{
         } catch (IOException ex) {
             JOptionPane.showMessageDialog(this, "Error scanning files: " + ex.getMessage());
         }
+        saveObjectsToDatabase();
     }
 
     //Collects the checked files, groups them by software, and organizes them into destination folders
@@ -238,8 +247,40 @@ public class Main_Final extends JFrame{
         } catch (Exception exception) {
             JOptionPane.showMessageDialog(this, "Error organizing files: " + exception.getMessage());
         }
+        saveObjectsToDatabase();
     }
 
+    private void sortDisplayedFiles(boolean byAlphabet) {
+        if (checkboxFileMap.isEmpty()) {
+            return;
+        }
+
+        // Preserve current checked state for each WorkFile
+        Map<WorkFile, Boolean> checkedStates = new LinkedHashMap<>();
+        for (Map.Entry<JCheckBox, WorkFile> entry : checkboxFileMap.entrySet()) {
+            checkedStates.put(entry.getValue(), entry.getKey().isSelected());
+        }
+
+        ArrayList<WorkFile> currentFiles = new ArrayList<>(checkedStates.keySet());
+        ArrayList<WorkFile> sortedFiles = byAlphabet
+                ? organizer.orgFilesAlphabetOrder(currentFiles)
+                : organizer.orgFilesLastModified(currentFiles);
+
+        checkboxListPanel.removeAll();
+        checkboxFileMap.clear();
+
+        for (WorkFile wf : sortedFiles) {
+            boolean wasSelected = checkedStates.getOrDefault(wf, true);
+            JCheckBox cb = new JCheckBox(wf.toString(), wasSelected);
+            checkboxFileMap.put(cb, wf);
+            checkboxListPanel.add(cb);
+        }
+
+        checkboxListPanel.revalidate();
+        checkboxListPanel.repaint();
+    }
+
+    //deletes the selected files
     private void deleteSelected(){
             ArrayList<JCheckBox> selectedCheckboxes = new ArrayList<>();
             for (JCheckBox cb : checkboxFileMap.keySet()) {
@@ -285,6 +326,75 @@ public class Main_Final extends JFrame{
                     JOptionPane.showMessageDialog(this, "Error deleting file: " + ex.getMessage());
                 }
         }
+        saveObjectsToDatabase();
+    }
+
+    private void saveObjectsToDatabase() {
+        ArrayList<Framework> allObjects = new ArrayList<>();
+        allObjects.add(admin);
+        allObjects.add(organizer);
+        allObjects.add(new Finder());
+        allObjects.addAll(checkboxFileMap.values());
+
+        try (java.sql.Connection conn = DatabaseFileManagement.getConnection()) {
+            DatabaseFileManagement.clearTable(conn); // Keeps the table synced with the current session
+
+            // Runtime polymorphism: each subclass executes its own updateObjectDatabase()
+            for (Framework obj : allObjects) {
+                obj.updateObjectDatabase(conn);
+            }
+
+        } catch (java.sql.SQLException ex) {
+            JOptionPane.showMessageDialog(this, "Database error: " + ex.getMessage());
+        }
+    }
+
+    private void showDatabaseDialog() {
+        String[] columns = {"ID", "Object Type", "Hierarchy", "Name", "Path", "File Type", "File Data"};
+        DefaultTableModel tableModel = new DefaultTableModel(columns, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false; // Keep table read-only
+            }
+        };
+
+        try {
+            java.util.List<Object[]> records = DatabaseFileManagement.getAllRecords();
+            for (Object[] row : records) {
+                tableModel.addRow(row);
+            }
+        } catch (java.sql.SQLException ex) {
+            JOptionPane.showMessageDialog(this, "Error reading database: " + ex.getMessage());
+            return;
+        }
+
+        JTable dbTable = new JTable(tableModel);
+        dbTable.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+        dbTable.getColumnModel().getColumn(0).setPreferredWidth(40);   // ID
+        dbTable.getColumnModel().getColumn(1).setPreferredWidth(100);  // Object Type
+        dbTable.getColumnModel().getColumn(2).setPreferredWidth(70);   // Hierarchy
+        dbTable.getColumnModel().getColumn(3).setPreferredWidth(180);  // Name
+        dbTable.getColumnModel().getColumn(4).setPreferredWidth(260);  // Path
+        dbTable.getColumnModel().getColumn(5).setPreferredWidth(80);   // File Type
+        dbTable.getColumnModel().getColumn(6).setPreferredWidth(240);  // File Data
+
+        JScrollPane tableScrollPane = new JScrollPane(dbTable);
+
+        // Create popup dialog with a Close button
+        JDialog dbDialog = new JDialog(this, "Database Records (project_objects)", true);
+        dbDialog.setLayout(new BorderLayout(8, 8));
+        dbDialog.add(tableScrollPane, BorderLayout.CENTER);
+
+        JButton closeButton = new JButton("Close");
+        closeButton.addActionListener(e -> dbDialog.dispose());
+
+        JPanel bottomPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        bottomPanel.add(closeButton);
+        dbDialog.add(bottomPanel, BorderLayout.SOUTH);
+
+        dbDialog.setSize(950, 420);
+        dbDialog.setLocationRelativeTo(this);
+        dbDialog.setVisible(true);
     }
 
     private void setAllCheckboxes(boolean selected) {
@@ -294,6 +404,7 @@ public class Main_Final extends JFrame{
     }
 
     public static void main(String[] args) {
+        DatabaseFileManagement.initializeDatabase();
         SwingUtilities.invokeLater(() -> new Main_Final().setVisible(true));
     }
 }

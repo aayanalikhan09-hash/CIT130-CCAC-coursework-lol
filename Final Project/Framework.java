@@ -1,4 +1,6 @@
 import java.io.IOException;
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -12,4 +14,6 @@ abstract public class Framework {
     abstract public void deleteFile(String pathName, boolean confirmed) throws IOException;
 
     abstract public List<String> readFile(String pathName) throws IOException;
+
+    abstract public void updateObjectDatabase(Connection conn) throws SQLException;
 }

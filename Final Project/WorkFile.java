@@ -69,5 +69,28 @@ public class WorkFile extends FileManager{
     public String toString() {
         return "[" + softwareName + " | " + getFileExtension() + "] " + getFileName();
     }
+    @Override
+    public void updateObjectDatabase(java.sql.Connection conn) throws java.sql.SQLException {
+        // Load text content if it's a .txt file and hasn't been loaded yet
+        if (fileData == null && getFileExtension().equals(".txt")) {
+            try {
+                loadFile();
+            } catch (IOException ignored) {
+            }
+        }
 
+        String serializedData = (fileData != null)
+                ? String.join("\n", fileData)
+                : "Software Group: " + softwareName;
+
+        DatabaseFileManagement.insertRecord(
+                conn,
+                "WorkFile",
+                2,
+                getFileName(),
+                pathname,
+                getFileExtension(),
+                serializedData
+        );
+    }
 }

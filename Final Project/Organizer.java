@@ -61,13 +61,8 @@ public class Organizer extends FileManager{
                 }
             }
         }
-        
-        return sortedWorkFiles;
-    }
 
-    public static void ZipGiven(){
-        //have not learned how to do anything remotely near this, will need to do external research on prototype build
-        System.out.println("Zipped!");
+        return sortedWorkFiles;
     }
 
     @Override 
@@ -108,5 +103,19 @@ public class Organizer extends FileManager{
             List<String> tempList = new ArrayList<>();
             return tempList;
         }
+    }
+
+    @Override
+    public void updateObjectDatabase(java.sql.Connection conn) throws java.sql.SQLException {
+        String permsSummary = "Permissions: " + String.join(", ", localPermissions);
+        DatabaseFileManagement.insertRecord(
+                conn,
+                "Organizer",
+                3,
+                "File Organizer",
+                null,
+                null,
+                permsSummary
+        );
     }
 }

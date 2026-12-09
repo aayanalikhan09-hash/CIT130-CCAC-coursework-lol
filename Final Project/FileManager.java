@@ -1,5 +1,7 @@
 import java.io.IOException;
 import java.nio.file.*;
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -80,5 +82,19 @@ public class FileManager extends Framework{
         return hierarchy.toString();
     }
 
+    @Override
+    public void updateObjectDatabase(Connection conn) throws SQLException {
+        String permsSummary = "Permissions: " + String.join(", ", localPermissions);
+        DatabaseFileManagement.insertRecord(
+            conn,
+            "FileManager",
+            hierarchy,
+            "Admin FileManager",
+            null,
+            null,
+            permsSummary
+    );
+        
+    }
 
 }

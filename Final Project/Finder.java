@@ -195,4 +195,18 @@ public class Finder extends FileManager{
             return tempList;
         }
     }
+
+    @Override
+    public void updateObjectDatabase(java.sql.Connection conn) throws java.sql.SQLException {
+        String permsSummary = "Permissions: " + String.join(", ", localPermissions);
+        DatabaseFileManagement.insertRecord(
+                conn,
+                "Finder",
+                3,
+                "Recursive File Finder",
+                null,
+                null,
+                permsSummary
+        );
+    }
 }
